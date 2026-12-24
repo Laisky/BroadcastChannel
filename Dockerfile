@@ -1,11 +1,12 @@
-FROM node:lts-alpine AS base
+FROM node:22.24.0-alpine AS base
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
 
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
+# Corepack is no longer bundled with Node >=25. Use the project’s exact pnpm pin.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 
 # FROM base AS prod-deps
 # RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --prod --frozen-lockfile
@@ -20,9 +21,7 @@ ARG SENTRY_DSN
 ARG SENTRY_AUTH_TOKEN
 ARG SENTRY_PROJECT
 
-RUN export $(cat .env.example) && \
-    export DOCKER=true && \
-    pnpm run build
+RUN DOCKER=true pnpm run build
 
 FROM base AS runtime
 # COPY --from=prod-deps /app/node_modules ./node_modules
