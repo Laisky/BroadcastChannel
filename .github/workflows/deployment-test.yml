@@ -13,3 +13,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/test_deploy_workflow.py
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tests/test_container.sh
