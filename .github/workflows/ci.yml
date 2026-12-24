@@ -102,6 +102,12 @@ jobs:
             }
             # Do not restart an unrelated image when the VPS model has changed.
             configured="$(compose config --images channel_boardcast)"
+            # B1 deliberately uses the upstream image (VPS commits 413edef, 10fa335).
+            # Continue publishing fork artifacts, but do not deploy over upstream.
+            if [ "$configured" = 'ghcr.io/miantiao-me/broadcastchannel:main' ]; then
+              echo 'Upstream image is intentionally configured; skipping fork deployment'
+              exit 0
+            fi
             if [ "$configured" != 'ppcelery/boardcastchannel:latest' ]; then
               echo 'Deployment image differs from the configured service; refusing rollout' >&2
               exit 1

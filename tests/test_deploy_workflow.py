@@ -60,6 +60,12 @@ esac
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(any(" pull " in f" {x} " or " up " in f" {x} " or x.startswith("docker|pull") for x in calls), calls)
 
+    def test_deliberately_selected_upstream_skips_fork_deploy(self):
+        result, calls = self.run_deploy(configured="ghcr.io/miantiao-me/broadcastchannel:main")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Upstream image is intentionally configured", result.stdout)
+        self.assertEqual(calls, [f"vps-compose|b1 config --images {SERVICE}"])
+
     def test_unmigrated_host_uses_modern_legacy_compose(self):
         result, calls = self.run_deploy(migrated=False, wrapper=False)
         self.assertEqual(result.returncode, 0, result.stderr)
