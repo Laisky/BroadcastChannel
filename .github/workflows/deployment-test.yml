@@ -1,0 +1,11 @@
+name: Deployment contract
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_deploy_workflow.py
