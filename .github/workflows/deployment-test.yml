@@ -3,9 +3,13 @@ on:
   pull_request:
   push:
     branches: [main, master]
+permissions:
+  contents: read
 jobs:
   contract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: python3 tests/test_deploy_workflow.py

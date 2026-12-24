@@ -48,6 +48,11 @@ esac
             output = logs.read_text().splitlines() if logs.exists() else []
             return result, output
 
+    def test_contract_workflow_uses_minimum_token_permissions(self):
+        workflow = (ROOT / ".github/workflows/deployment-test.yml").read_text()
+        self.assertIn("permissions:\n  contents: read\n", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+
     def test_migrated_host_uses_guarded_wrapper(self):
         result, calls = self.run_deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
