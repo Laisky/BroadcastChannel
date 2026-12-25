@@ -24,16 +24,20 @@ class DeployWorkflow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             (root / "scripts").mkdir()
-            (root / "compose-env").mkdir()
+            (root / "configs/b1").mkdir(parents=True)
             if migrated:
-                (root / "compose-env/b1.txt").touch()
+                (root / "configs/b1/env-files.txt").touch()
             logs = root / "log"
             program = """#!/bin/sh
 printf '%s|%s\n' "$(basename "$0")" "$*" >> "$LOG"
 case " $* " in
+  *" config --quiet "*)
+    [ "$CONFIG_RC" = 0 ] || exit "$CONFIG_RC";;
+  *" config --no-interpolate --no-env-resolution --images "*)
+    printf '%s\n' "$CONFIGURED";;
   *" config --images "*)
     [ "$CONFIG_RC" = 0 ] || exit "$CONFIG_RC"
-    printf '%s\n' "$CONFIGURED";;
+    printf '%s\n' "$CONFIGURED" | sed 's|/|<concealed by 1Password>|g';;
 esac
 """
             docker = root / "docker"
@@ -56,10 +60,10 @@ esac
     def test_migrated_host_uses_guarded_wrapper(self):
         result, calls = self.run_deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls[:3], [f"vps-compose|b1 config --images {SERVICE}", f"vps-compose|b1 pull {SERVICE}", f"vps-compose|b1 up -d --no-deps --force-recreate {SERVICE}"])
+        self.assertEqual(calls[:4], ["vps-compose|b1 config --quiet", f"docker|compose --project-directory . -f compose/b1.yml config --no-interpolate --no-env-resolution --images {SERVICE}", f"vps-compose|b1 pull {SERVICE}", f"vps-compose|b1 up -d --no-deps --force-recreate {SERVICE}"])
 
     def test_mismatch_missing_wrapper_or_failed_config_never_mutates(self):
-        for flags in ({"configured": "other/image:tag"}, {"wrapper": False}, {"config_rc": 1}):
+        for flags in ({"configured": "other/image:tag"}, {"configured": "${IMAGE}"}, {"wrapper": False}, {"config_rc": 1}):
             with self.subTest(flags=flags):
                 result, calls = self.run_deploy(**flags)
                 self.assertNotEqual(result.returncode, 0)
@@ -69,12 +73,12 @@ esac
         result, calls = self.run_deploy(configured="ghcr.io/miantiao-me/broadcastchannel:main")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Upstream image is intentionally configured", result.stdout)
-        self.assertEqual(calls, [f"vps-compose|b1 config --images {SERVICE}"])
+        self.assertEqual(calls, ["vps-compose|b1 config --quiet", f"docker|compose --project-directory . -f compose/b1.yml config --no-interpolate --no-env-resolution --images {SERVICE}"])
 
     def test_unmigrated_host_uses_modern_legacy_compose(self):
         result, calls = self.run_deploy(migrated=False, wrapper=False)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls[:3], [f"docker|compose -f b1-docker-compose.yml config --images {SERVICE}", f"docker|compose -f b1-docker-compose.yml pull {SERVICE}", f"docker|compose -f b1-docker-compose.yml up -d --no-deps --force-recreate {SERVICE}"])
+        self.assertEqual(calls[:4], ["docker|compose --project-directory . -f compose/b1.yml config --quiet", f"docker|compose --project-directory . -f compose/b1.yml config --no-interpolate --no-env-resolution --images {SERVICE}", f"docker|compose --project-directory . -f compose/b1.yml pull {SERVICE}", f"docker|compose --project-directory . -f compose/b1.yml up -d --no-deps --force-recreate {SERVICE}"])
 
 if __name__ == "__main__":
     unittest.main()
