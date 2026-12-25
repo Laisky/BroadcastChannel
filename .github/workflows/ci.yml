@@ -101,7 +101,10 @@ jobs:
               fi
             }
             # Do not restart an unrelated image when the VPS model has changed.
-            configured="$(compose config --images channel_boardcast)"
+            compose config --quiet
+            # Match only a literal configured image, outside op-run output masking.
+            # Interpolated or otherwise unknown image expressions must fail closed.
+            configured="$(docker compose --project-directory . -f compose/b1.yml config --no-interpolate --no-env-resolution --images channel_boardcast)"
             # B1 deliberately uses the upstream image (VPS commits 413edef, 10fa335).
             # Continue publishing fork artifacts, but do not deploy over upstream.
             if [ "$configured" = 'ghcr.io/miantiao-me/broadcastchannel:main' ]; then
