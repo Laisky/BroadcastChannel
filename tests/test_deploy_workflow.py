@@ -24,9 +24,9 @@ class DeployWorkflow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             (root / "scripts").mkdir()
-            (root / "compose-env").mkdir()
+            (root / "configs/b1").mkdir(parents=True)
             if migrated:
-                (root / "compose-env/b1.txt").touch()
+                (root / "configs/b1/env-files.txt").touch()
             logs = root / "log"
             program = """#!/bin/sh
 printf '%s|%s\n' "$(basename "$0")" "$*" >> "$LOG"
@@ -74,7 +74,7 @@ esac
     def test_unmigrated_host_uses_modern_legacy_compose(self):
         result, calls = self.run_deploy(migrated=False, wrapper=False)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls[:3], [f"docker|compose -f b1-docker-compose.yml config --images {SERVICE}", f"docker|compose -f b1-docker-compose.yml pull {SERVICE}", f"docker|compose -f b1-docker-compose.yml up -d --no-deps --force-recreate {SERVICE}"])
+        self.assertEqual(calls[:3], [f"docker|compose --project-directory . -f compose/b1.yml config --images {SERVICE}", f"docker|compose --project-directory . -f compose/b1.yml pull {SERVICE}", f"docker|compose --project-directory . -f compose/b1.yml up -d --no-deps --force-recreate {SERVICE}"])
 
 if __name__ == "__main__":
     unittest.main()

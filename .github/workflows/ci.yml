@@ -93,11 +93,11 @@ jobs:
             compose() {
               if [ -x ./scripts/vps-compose ]; then
                 ./scripts/vps-compose b1 "$@"
-              elif [ -f compose-env/b1.txt ]; then
+              elif [ -f configs/b1/env-files.txt ]; then
                 echo 'Missing required VPS credential wrapper' >&2
                 return 1
               else
-                docker compose -f b1-docker-compose.yml "$@"
+                docker compose --project-directory . -f compose/b1.yml "$@"
               fi
             }
             # Do not restart an unrelated image when the VPS model has changed.
